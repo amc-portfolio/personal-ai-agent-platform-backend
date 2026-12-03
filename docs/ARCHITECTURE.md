@@ -1,6 +1,6 @@
-# Architecture (Phase 0 proposal)
+# Architecture
 
-**Status:** Approved workspace placement; Phase 0 design artifact. No application code exists yet. This document describes the proposed design, not delivered functionality.
+**Status:** Phase 0 design artifact; Phase 1 (Project Foundation) is implemented and user-approved. Laravel 13 backend + React 19 + TypeScript + Vite frontend are scaffolded with passing test suites (backend 33/33, frontend 13/13). Phase 2 (Local AI Integration with llama-server) requires separate approval.
 
 ## Deployment boundary
 

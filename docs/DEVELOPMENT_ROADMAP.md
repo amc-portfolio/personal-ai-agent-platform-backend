@@ -8,11 +8,13 @@ This repository is still in Phase 0. Every major phase requires a user-facing re
 - [x] Inspect installed runtimes/services and verify key framework compatibility against official docs.
 - [x] Propose architecture, data model, API contracts, security rules, directory layout, and staged roadmap.
 - [x] Create root/nested agent instructions and initial documentation.
-- [ ] Present Phase 0 deliverables and obtain approval before Phase 1.
+- [x] Present Phase 0 deliverables and obtain approval before Phase 1. (Approved Dec 03 2026 — retroactive ratification of existing Phase 1 work.)
 
 ## Phase 1 — Project foundation
 
 Create Laravel 13 backend and React + TypeScript + Vite frontend directly inside their exact separate repository directories. Implement local-only login/session auth, safe API connection, a basic responsive chat shell, minimal persistence and migrations. Establish test/build commands and complete Windows installation docs. Acceptance: clean installs/builds/tests, login/logout, authenticated API request from frontend with CSRF/CORS verified. Stop for approval.
+
+Status: COMPLETE and user-approved (Dec 03 2026). Backend tests 33/33, frontend tests 13/13. Ready for Phase 2 upon separate approval.
 
 ## Phase 2 — Local AI
 
