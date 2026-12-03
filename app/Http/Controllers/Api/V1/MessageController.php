@@ -2,22 +2,32 @@
 
 namespace App\Http\Controllers\Api\V1;
 
+use App\Ai\Agents\BasicAgent;
 use App\Http\Controllers\Controller;
 use App\Models\Message;
 use App\Models\Task;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use RuntimeException;
 
 class MessageController extends Controller
 {
+    protected BasicAgent $agent;
+
+    public function __construct(BasicAgent $agent)
+    {
+        $this->agent = $agent;
+    }
+
     /**
-     * Persist a user message and create a pending task.
+     * Persist a user message, run the local AI agent, and store the response.
      *
-     * Phase 1 scope: the message is durable and a task is created in
-     * `pending` state. Queue execution, streaming events and cancellation
-     * are implemented in Phase 3 (docs/DEVELOPMENT_ROADMAP.md); the events
-     * endpoint is intentionally not yet routable.
+     * Phase 2 scope: the agent runs synchronously within the request.
+     * Background queue execution and streaming events arrive in Phase 3.
+     *
+     * If the model server is unavailable, the task is marked `failed` and a
+     * graceful error is returned; the user message is still durable.
      */
     public function store(Request $request, string $conversation): JsonResponse
     {
@@ -44,14 +54,61 @@ class MessageController extends Controller
             'summary' => $this->truncate($data['content'], 280),
         ]);
 
-        return ApiResponse::data([
-            'message' => $message->toSafeArray(),
-            'task' => [
-                'id' => $task->id,
-                'status' => $task->status,
-                'status_url' => '/api/v1/tasks/'.$task->id,
-            ],
-        ], null, 202);
+        $task->update(['status' => 'running']);
+
+        $assistantContent = null;
+        $toolCallsUsed = 0;
+        $steps = 0;
+
+        try {
+            $history = $message->conversation->messages
+                ->where('id', '!=', $message->id)
+                ->sortBy('id')
+                ->values()
+                ->map(fn ($m) => ['role' => $m->role, 'content' => $m->content])
+                ->toArray();
+
+            $result = $this->agent->run($data['content'], $history);
+
+            $assistantContent = $result['content'];
+            $toolCallsUsed = $result['tool_calls_used'];
+            $steps = $result['steps'];
+
+            // Persist the assistant response as a durable message.
+            $assistantMessage = $message->conversation->messages()->create([
+                'role' => Message::ROLES[1],
+                'content' => $assistantContent,
+            ]);
+
+            $task->update([
+                'status' => 'completed',
+                'summary' => $this->truncate($assistantContent, 280),
+            ]);
+
+            return ApiResponse::data([
+                'message' => $message->toSafeArray(),
+                'assistant_message' => $assistantMessage->toSafeArray(),
+                'task' => [
+                    'id' => $task->id,
+                    'status' => $task->status,
+                    'status_url' => '/api/v1/tasks/'.$task->id,
+                ],
+                'agent' => [
+                    'tool_calls_used' => $toolCallsUsed,
+                    'steps' => $steps,
+                ],
+            ]);
+        } catch (RuntimeException $e) {
+            // Model server unavailable or agent execution failed.
+            $task->update(['status' => 'failed']);
+
+            return ApiResponse::error(
+                'agent_unavailable',
+                $e->getMessage(),
+                503,
+                ['task_id' => $task->id, 'task_status' => 'failed']
+            );
+        }
     }
 
     /**
