@@ -40,6 +40,7 @@ class LlamaCppProvider implements AiProviderInterface
             $response = Http::withOptions([
                 'verify' => false,
             ])
+                ->withToken($this->config['api_key'] ?? '')
                 ->timeout((int) ($this->config['connect_timeout'] ?? 10))
                 ->get(rtrim((string) $this->config['base_url'] ?? '', '/').'/v1/models');
 
@@ -94,6 +95,7 @@ class LlamaCppProvider implements AiProviderInterface
             $response = Http::withOptions([
                 'verify' => false,
             ])
+                ->withToken($this->config['api_key'] ?? '')
                 ->timeout((int) ($this->config['timeout'] ?? 120))
                 ->withHeaders([
                     'Content-Type' => 'application/json',
