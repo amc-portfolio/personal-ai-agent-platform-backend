@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Route;
 |
 */
 
-Route::middleware(['web'])->prefix('v1')->group(function () {
+Route::prefix('v1')->group(function () {
     Route::post('login', [AuthController::class, 'login'])
         ->middleware('throttle:10,1');
 
@@ -30,6 +30,7 @@ Route::middleware(['web'])->prefix('v1')->group(function () {
 
         Route::apiResource('conversations', ConversationController::class)
             ->whereUuid('conversation');
+
         Route::post('conversations/{conversation}/messages', [MessageController::class, 'store'])
             ->whereUuid('conversation');
 
